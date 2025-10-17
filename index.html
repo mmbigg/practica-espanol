@@ -1,358 +1,37 @@
 <!doctype html>
-<html lang="es">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Práctica Español v2.6 – TTS + Flashcards + Vertaalmodus</title>
+<title>Práctica Español – Startpagina</title>
 <style>
 :root{
-  --border:#ddd; --accent:#eaf6ff; --header:#f7ecd9;
-  --ok:#d4f8d4; --warn:#fff3cd; --bad:#f8d7da;
+  --accent:#eaf6ff; --border:#ddd; --header:#f7ecd9; --text:#333;
+  --btn:#007bff; --btn-hover:#005fc0;
 }
 body{
   font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
-  margin:0; background:white; color:#222;
+  margin:0; background:var(--header); color:var(--text);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:100vh; text-align:center;
 }
-header{ padding:16px; background:var(--accent); border-bottom:1px solid var(--border); }
-h1{ margin:0 0 4px; font-size:20px; }
-h2{ margin:24px 0 12px; font-size:18px; }
-nav{ display:flex; gap:8px; padding:8px 12px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
-nav button{ border:1px solid var(--border); background:#fafafa; padding:6px 10px; border-radius:10px; cursor:pointer; }
-nav button.active{ background:#eef5ff; }
-.hidden{ display:none; }
-section{ padding:12px; }
-
-/* Tabel-stijl & blokweergave */
-table{ width:100%; border-collapse:collapse; }
-thead th{ background:var(--header); text-align:left; padding:8px; border-bottom:1px solid var(--border); }
-tbody td{ border-bottom:1px solid var(--border); padding:10px 8px; vertical-align:top; }
-.es-block{ margin-bottom:6px; font-weight:600; font-size:17px; }
-.phon-block{ margin-bottom:4px; color:#555; }
-.nl-block{ color:#444; font-style:italic; }
-.audio-buttons{ display:flex; gap:6px; margin-top:6px; }
-.audio-buttons button{ border:1px solid var(--border); background:#fafafa; border-radius:8px; padding:3px 8px; cursor:pointer; }
-.audio-buttons button:hover{ background:#eef5ff; }
-
-/* Kaart (flashcards & vertaalmodus kaart) */
-.card{ border:1px solid var(--border); border-radius:16px; padding:16px; max-width:850px; margin:0 auto; }
-.card-main{ font-size:20px; margin-bottom:8px; }
-.controls{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-.controls button{ border:1px solid var(--border); background:#fafafa; border-radius:10px; padding:6px 10px; cursor:pointer; }
-.controls button:hover{ background:#eef5ff; }
-.score{ margin-top:10px; font-size:14px; }
-.score.ok{ background:var(--ok); padding:6px 10px; border-radius:8px; }
-.score.warn{ background:var(--warn); padding:6px 10px; border-radius:8px; }
-.score.bad{ background:var(--bad); padding:6px 10px; border-radius:8px; }
-
-/* Vast zwevende mic-knop rechtsonder */
-#mic-floating{
-  position:fixed; bottom:12px; right:12px; z-index:1000;
-  border:none; border-radius:50%; width:52px; height:52px;
-  font-size:24px; color:white; cursor:pointer; box-shadow:0 3px 6px rgba(0,0,0,.3);
-  transition:background .2s ease;
+h1{font-size:2em;margin-bottom:0.3em;color:#1d3557;}
+p{max-width:480px;margin:0 auto 1.5em;line-height:1.4;}
+a.button{
+  display:inline-block;background:var(--btn);color:white;
+  padding:14px 28px;margin-top:12px;text-decoration:none;
+  border-radius:14px;font-size:18px;font-weight:500;
+  transition:background 0.25s;
 }
-#mic-floating.off{ background:#999; }
-#mic-floating.on{ background:#28a745; }
-#mic-floating.err{ background:#c00; }
-
-/* Mobile */
-@media(max-width:700px){
-  tbody td{ display:block; padding:8px 4px; }
-  thead{ display:none; }
-}
+a.button:hover{background:var(--btn-hover);}
+footer{position:absolute;bottom:12px;font-size:13px;color:#555;}
 </style>
 </head>
 <body>
-<header>
-  <h1>💬 Práctica Español – v2.6</h1>
-  <div>Castellano (es-ES) · TTS offline · Mic via HTTPS / localhost</div>
-</header>
-
-<nav>
-  <button id="tab-study" class="active" onclick="showTab('study')">Tabel studeren</button>
-  <button id="tab-cards" onclick="showTab('cards')">Flashcards</button>
-  <button id="tab-translate" onclick="showTab('translate')">📣 Vertaalmodus (NL → ES)</button>
-</nav>
-
-<!-- TAB 1: TABEL -->
-<section id="tab-study-pane">
-  <h2>Quiero / Puedo / Voy / Cuándo</h2>
-  <table><tbody id="tbl-qpv"></tbody></table>
-
-  <h2>Wijn, Bier & Tapas</h2>
-  <table><tbody id="tbl-wbt"></tbody></table>
-</section>
-
-<!-- TAB 2: FLASHCARDS -->
-<section id="tab-cards-pane" class="hidden">
-  <div class="card">
-    <div class="card-main" id="card-es">—</div>
-    <div class="card-sub">
-      <div id="card-phon" class="hidden"></div>
-      <div id="card-nl" class="hidden"></div>
-    </div>
-    <div class="controls">
-      <button onclick="speak(current.es,true)">🔊 lento</button>
-      <button onclick="speak(current.es,false)">🔊 normal</button>
-      <button onclick="revealFlash()">👀 toon uitspraak & vertaling</button>
-      <button onclick="prevFlash()">⬅️ vorige</button>
-      <button onclick="nextFlash()">➡️ volgende</button>
-      <button onclick="shuffleFlash()">🔀 shuffle</button>
-      <button onclick="startPractice(current.es)">🎤 oefen</button>
-    </div>
-    <div id="card-score" class="score"></div>
-  </div>
-</section>
-
-<!-- TAB 3: VERTAALMODUS -->
-<section id="tab-translate-pane" class="hidden">
-  <div class="card">
-    <div class="card-main"><strong>Nederlands</strong>: <span id="tr-nl">—</span></div>
-    <div class="controls">
-      <button onclick="startPracticeTranslate()">🎤 oefen vertaling</button>
-      <button onclick="revealTranslate()">👀 toon oplossing</button>
-      <button onclick="prevTranslate()">⬅️ vorige</button>
-      <button onclick="nextTranslate()">➡️ volgende</button>
-      <button onclick="shuffleTranslate()">🔀 shuffle</button>
-    </div>
-    <div id="tr-solution" class="hidden" style="margin-top:10px;">
-      <div><strong>Spaans</strong>: <span id="tr-es">—</span></div>
-      <div style="color:#555;"><strong>Fonetisch</strong>: <span id="tr-phon">—</span></div>
-      <div class="audio-buttons" style="margin-top:8px;">
-        <button onclick="speakTranslate(true)">🔊 lento</button>
-        <button onclick="speakTranslate(false)">🔊 normal</button>
-      </div>
-    </div>
-    <div id="tr-score" class="score" style="margin-top:10px;"></div>
-  </div>
-</section>
-
-<!-- Zwevende mic-knop -->
-<button id="mic-floating" class="off" title="Microfoon aan/uit">🎙️</button>
-
-<script>
-// ========= DATA =========
-const DATA_QPVC=[
-  {es:'Quiero una copa de vino tinto',phon:'Kjero oena koppa de bino tiento',nl:'Ik wil een glas rode wijn'},
-  {es:'Quiero probar la tapa de jamón',phon:'Kjero probar la tapa de jamon',nl:'Ik wil de ham-tapa proeven'},
-  {es:'Quiero reservar una mesa',phon:'Kjero reservar oena mesa',nl:'Ik wil een tafel reserveren'},
-  {es:'Puedo pagar con tarjeta',phon:'Puedo pagar kon tarjeta',nl:'Ik kan met pinpas betalen'},
-  {es:'Puedo sentarme aquí',phon:'Puedo sentarme aki',nl:'Mag ik hier zitten / Ik kan hier zitten'},
-  {es:'Puedo tener la cuenta, por favor',phon:'Puedo tener la kwenta, por favor',nl:'Mag ik de rekening alstublieft'},
-  {es:'Voy al bar esta tarde',phon:'Boi al bar esta tarde',nl:'Ik ga vanmiddag naar de bar'},
-  {es:'Voy a pedir una cerveza',phon:'Boi a pedier oena servetha',nl:'Ik ga een biertje bestellen'},
-  {es:'¿Cuándo abrimos la botella?',phon:'Kwandó abrimos la boteja',nl:'Wanneer openen we de fles?'},
-  {es:'¿Cuándo vienes a Jávea?',phon:'Kwandó bjenes a Chabia',nl:'Wanneer kom je naar Jávea?'}
-];
-const DATA_WBT=[
-  {es:'Una copa',phon:'Oena koppa',nl:'Het glas'},
-  {es:'Una copa de vino tinto',phon:'Oena koppa de bino tiento',nl:'Een glas rode wijn'},
-  {es:'Una botella',phon:'Oena boteja',nl:'De fles'},
-  {es:'Una botella de vino blanco',phon:'Oena boteja de bino blanko',nl:'Een fles witte wijn'},
-  {es:'El vino seco',phon:'El bino sekko',nl:'De droge wijn'},
-  {es:'Me gusta el vino seco',phon:'Me goesta el bino sekko',nl:'Ik houd van droge wijn'},
-  {es:'Este vino es muy bueno',phon:'Este bino es moej bweno',nl:'Deze wijn is erg goed'},
-  {es:'El vino blanco semi dulce',phon:'El bino blanko semi doelse',nl:'De witte halfzoete wijn'},
-  {es:'Una copa de vino rosado',phon:'Oena koppa de bino rosado',nl:'Een glas rosé'},
-  {es:'Una cerveza',phon:'Oena servetha / serbesa',nl:'Een biertje'}
-];
-
-// Vertaal-subset (10 zinnen) – NL → ES
-const DATA_TRANSLATE = [
-  {nl:'Ik wil een glas rode wijn', es:'Quiero una copa de vino tinto', phon:'Kjero oena koppa de bino tiento'},
-  {nl:'Ik wil de ham-tapa proeven', es:'Quiero probar la tapa de jamón', phon:'Kjero probar la tapa de jamon'},
-  {nl:'Ik kan met pinpas betalen', es:'Puedo pagar con tarjeta', phon:'Puedo pagar kon tarjeta'},
-  {nl:'Mag ik de rekening alstublieft', es:'Puedo tener la cuenta, por favor', phon:'Puedo tener la kwenta, por favor'},
-  {nl:'Ik ga een biertje bestellen', es:'Voy a pedir una cerveza', phon:'Boi a pedier oena servetha'},
-  {nl:'Wanneer openen we de fles?', es:'¿Cuándo abrimos la botella?', phon:'Kwandó abrimos la boteja'},
-  {nl:'Wanneer kom je naar Jávea?', es:'¿Cuándo vienes a Jávea?', phon:'Kwandó bjenes a Chabia'},
-  {nl:'Deze wijn is erg goed', es:'Este vino es muy bueno', phon:'Este bino es moej bweno'},
-  {nl:'Een fles witte wijn', es:'Una botella de vino blanco', phon:'Oena boteja de bino blanko'},
-  {nl:'Ik houd van droge wijn', es:'Me gusta el vino seco', phon:'Me goesta el bino sekko'}
-];
-
-// ========= HELPER =========
-function escapeHtml(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#039;");}
-function showTab(name){
-  document.getElementById('tab-study').classList.toggle('active',name==='study');
-  document.getElementById('tab-cards').classList.toggle('active',name==='cards');
-  document.getElementById('tab-translate').classList.toggle('active',name==='translate');
-  document.getElementById('tab-study-pane').classList.toggle('hidden',name!=='study');
-  document.getElementById('tab-cards-pane').classList.toggle('hidden',name!=='cards');
-  document.getElementById('tab-translate-pane').classList.toggle('hidden',name!=='translate');
-}
-
-// ========= RENDER TABEL =========
-function renderTable(id,data){
-  const el=document.getElementById(id);
-  el.innerHTML = data.map(d => `
-    <tr><td>
-      <div class="es-block">${d.es}</div>
-      <div class="phon-block">${d.phon}</div>
-      <div class="nl-block">${d.nl}</div>
-      <div class="audio-buttons">
-        <button onclick="speak('${escapeHtml(d.es)}',true)">🔊 lento</button>
-        <button onclick="speak('${escapeHtml(d.es)}',false)">🔊 normal</button>
-        <button onclick="startPractice('${escapeHtml(d.es)}')">🎤 oefen</button>
-      </div>
-    </td></tr>
-  `).join('');
-}
-renderTable('tbl-qpv', DATA_QPVC);
-renderTable('tbl-wbt', DATA_WBT);
-
-// ========= TTS =========
-let voice=null;
-function pickVoice(){
-  const v = speechSynthesis.getVoices();
-  const es = v.filter(x => x.lang && x.lang.toLowerCase().startsWith('es'));
-  voice = es.find(x => x.lang.toLowerCase()==='es-es') || es[0] || null;
-}
-if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text, slow){
-  if(!('speechSynthesis' in window)) return alert('TTS niet beschikbaar.');
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'es-ES'; u.rate = slow ? 0.85 : 1.0; if (voice) u.voice = voice;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
-}
-
-// ========= FLASHCARDS =========
-const DATA_ALL = [...DATA_QPVC, ...DATA_WBT];
-let order=DATA_ALL.map((_,i)=>i), idx=0, current=DATA_ALL[0];
-const elEs = document.getElementById('card-es');
-const elPh = document.getElementById('card-phon');
-const elNl = document.getElementById('card-nl');
-const elScore = document.getElementById('card-score');
-
-function renderFlash(){
-  current = DATA_ALL[order[idx]];
-  elEs.textContent = current.es;
-  elPh.textContent = current.phon;
-  elNl.textContent = current.nl;
-  elPh.classList.add('hidden');
-  elNl.classList.add('hidden');
-  elScore.textContent = '';
-  elScore.className = 'score';
-}
-function revealFlash(){ elPh.classList.remove('hidden'); elNl.classList.remove('hidden'); }
-function nextFlash(){ idx=(idx+1)%order.length; renderFlash(); }
-function prevFlash(){ idx=(idx-1+order.length)%order.length; renderFlash(); }
-function shuffleFlash(){ for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; } idx=0; renderFlash(); }
-renderFlash();
-
-// ========= MIC / RECOGNITION (eenmalige permissie, per-utterance herkenning) =========
-const MIC_SUPPORTED = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-const SECURE = window.isSecureContext;
-let recognizer=null;
-const micBtn = document.getElementById('mic-floating');
-
-function norm(s){ return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zñáéíóúü¿?¡!0-9 ]+/g,' ').replace(/\s+/g,' ').trim(); }
-function lev(a,b){ const m=a.length,n=b.length; const d=Array.from({length:m+1},()=>Array(n+1).fill(0)); for(let i=0;i<=m;i++)d[i][0]=i; for(let j=0;j<=n;j++)d[0][j]=j; for(let i=1;i<=m;i++){ for(let j=1;j<=n;j++){ const c=a[i-1]===b[j-1]?0:1; d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c); } } return d[m][n]; }
-function similarity(a,b){ const A=norm(a),B=norm(b); if(!A.length&&!B.length) return 1; const L=Math.max(A.length,B.length); const dist=lev(A,B); return 1 - dist/L; }
-function buildRecognizer(){ const SR=window.SpeechRecognition || window.webkitSpeechRecognition; if(!SR) return null; const r=new SR(); r.lang='es-ES'; r.interimResults=false; r.maxAlternatives=3; return r; }
-
-async function toggleMic(){
-  if(micBtn.classList.contains('on')){ micBtn.className='off'; return; }
-  if(!MIC_SUPPORTED) return alert('Browser ondersteunt geen spraakherkenning.');
-  if(!SECURE) return alert('Open via HTTPS of localhost voor microfoon.');
-  try{ await navigator.mediaDevices.getUserMedia({audio:true}); }
-  catch(e){ micBtn.className='err'; return alert('Microfoon geweigerd.'); }
-  micBtn.className='on'; // permissie OK
-}
-micBtn.addEventListener('click', toggleMic);
-
-// ---- Flashcards: startPractice over huidige Spaans ----
-function startPractice(target){
-  if(!micBtn.classList.contains('on')) return alert('Klik eerst op 🎙️ rechtsonder om microfoon te activeren.');
-  recognizer = buildRecognizer(); if(!recognizer) return alert('Geen herkenner beschikbaar.');
-  elScore.textContent = 'Spreek nu: "'+target+'"'; elScore.className = 'score';
-  recognizer.onresult = (e) => {
-    const hyps=[]; for(let i=0;i<e.results[0].length;i++) hyps.push(e.results[0][i].transcript);
-    const heard = hyps[0] || '';
-    let pct = Math.round(Math.max(...hyps.map(h=>similarity(h,target))) * 100);
-    if (pct>100) pct=100; if (pct<0) pct=0;
-    let cls='bad', msg='Blijf oefenen';
-    if(pct>=100){ cls='ok'; msg='✅ Perfect!'; }
-    else if(pct>=70){ cls='warn'; msg='Goed op weg'; }
-    elScore.textContent = `Score: ${pct}% — ${msg} (herkend: “${heard}”)`;
-    elScore.className = 'score '+cls;
-  };
-  recognizer.onerror = ()=>{ micBtn.className='err'; };
-  recognizer.onend = ()=>{};
-  recognizer.start();
-}
-
-// ========= VERTAALMODUS =========
-let trOrder = DATA_TRANSLATE.map((_,i)=>i);
-let trIdx = 0;
-const trNL = document.getElementById('tr-nl');
-const trES = document.getElementById('tr-es');
-const trPH = document.getElementById('tr-phon');
-const trSol = document.getElementById('tr-solution');
-const trScore = document.getElementById('tr-score');
-
-function renderTranslate(){
-  const item = DATA_TRANSLATE[trOrder[trIdx]];
-  trNL.textContent = item.nl;
-  trES.textContent = item.es;
-  trPH.textContent = item.phon;
-  trSol.classList.add('hidden');
-  trScore.textContent = '';
-  trScore.className = 'score';
-}
-// Begin met “Ik wil een glas rode wijn” → zorg dat die als eerste staat:
-(function ensureRedWineFirst(){
-  const idxRW = DATA_TRANSLATE.findIndex(x => x.nl === 'Ik wil een glas rode wijn');
-  if (idxRW>0){
-    const tmp = trOrder.indexOf(idxRW);
-    if (tmp > -1){ [trOrder[0], trOrder[tmp]] = [trOrder[tmp], trOrder[0]]; }
-  }
-})();
-renderTranslate();
-
-function revealTranslate(){ trSol.classList.remove('hidden'); }
-function nextTranslate(){ trIdx = (trIdx+1)%trOrder.length; renderTranslate(); }
-function prevTranslate(){ trIdx = (trIdx-1+trOrder.length)%trOrder.length; renderTranslate(); }
-function shuffleTranslate(){
-  for(let i=trOrder.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1)); [trOrder[i], trOrder[j]]=[trOrder[j], trOrder[i]];
-  }
-  // zorg dat rode wijn bovenaan blijft na shuffle
-  const idxRW = DATA_TRANSLATE.findIndex(x => x.nl === 'Ik wil een glas rode wijn');
-  const cur = trOrder.indexOf(idxRW);
-  if (cur>0){ [trOrder[0], trOrder[cur]]=[trOrder[cur], trOrder[0]]; }
-  trIdx = 0; renderTranslate();
-}
-function speakTranslate(slow){
-  const item = DATA_TRANSLATE[trOrder[trIdx]];
-  speak(item.es, !!slow);
-}
-
-function startPracticeTranslate(){
-  if(!micBtn.classList.contains('on')) return alert('Klik eerst op 🎙️ rechtsonder om microfoon te activeren.');
-  const item = DATA_TRANSLATE[trOrder[trIdx]];
-  const target = item.es;
-  trScore.textContent = 'Vertaal hardop naar het Spaans…'; trScore.className = 'score';
-  recognizer = buildRecognizer(); if(!recognizer) return alert('Geen herkenner beschikbaar.');
-
-  recognizer.onresult = (e) => {
-    const hyps=[]; for(let i=0;i<e.results[0].length;i++) hyps.push(e.results[0][i].transcript);
-    const heard = hyps[0] || '';
-    let pct = Math.round(Math.max(...hyps.map(h=>similarity(h,target))) * 100);
-    if (pct>100) pct=100; if (pct<0) pct=0;
-    let cls='bad', msg='Blijf oefenen';
-    if(pct>=100){ cls='ok'; msg='✅ Perfect!'; }
-    else if(pct>=70){ cls='warn'; msg='Goed op weg'; }
-    trScore.textContent = `Score: ${pct}% — ${msg} (herkend: “${heard}”)`;
-    trScore.className = 'score '+cls;
-
-    // ➕ Na score: spreek correcte Spaanse zin af (TTS), zodat je het kunt horen
-    speak(target, pct<100); // iets langzamer bij niet-100%
-  };
-  recognizer.onerror = ()=>{ micBtn.className='err'; };
-  recognizer.onend = ()=>{};
-  recognizer.start();
-}
-</script>
+  <h1>🇪🇸 Bienvenido a <em>Práctica Español</em></h1>
+  <p>Oefen je Spaans met uitspraak, microfoonherkenning en vertaalmodus.  
+     Geschikt voor mobiel en desktop, met Castiliaanse uitspraak (es-ES).</p>
+  <a href="Practica_Espanol_v2_6.html" class="button">▶️ Start oefening</a>
+  <footer>© 2025 Práctica Español · v2.6</footer>
 </body>
 </html>
